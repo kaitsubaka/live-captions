@@ -1,0 +1,7 @@
+build/
+bin/
+transcripts/
+logs/
+dist/
+config.json
+!package/config.json

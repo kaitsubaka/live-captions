@@ -1,0 +1,138 @@
+{
+  "cpu_affinity": "",
+  "audio": {
+    "device": "",
+    "hostapi": "Windows WASAPI"
+  },
+  "vad": {
+    "model": "models/ggml-silero-v6.2.0.bin",
+    "threshold": 0.5,
+    "release_threshold": 0.35,
+    "min_speech_ms": 200,
+    "pre_roll_ms": 300,
+    "hangover_ms": 450,
+    "max_utterance_ms": 8000
+  },
+  "asr": {
+    "whisper_bin": "bin/whisper",
+    "model": "models/ggml-large-v3-turbo.bin",
+    "use_gpu": true,
+    "flash_attn": true,
+    "threads": 4,
+    "language": "es",
+    "prompt": "¡Hola, bugsitos! ¿Cómo están? Bienvenidos al stream.",
+    "vocabulary": [
+      "Shaoran",
+      "bugsitos",
+      "VTuber",
+      "Genshin Impact"
+    ],
+    "context_chars": 200,
+    "temperature_inc": 0.2,
+    "partial_interval_ms": 1000,
+    "partial_max_gpu_share": 0.25,
+    "min_partial_ms": 500
+  },
+  "translation": {
+    "engine": "ollama",
+    "ctranslate2_dll": "bin/ctranslate2.dll",
+    "targets": [
+      "en"
+    ],
+    "translate_partials": false,
+    "glossary": {
+      "qué tal": "what's up",
+      "qué onda": "what's up",
+      "qué pedo": "what's up",
+      "qué pex": "what's up",
+      "no manches": "no way",
+      "no mames": "no way",
+      "qué chido": "how cool",
+      "qué padre": "how cool",
+      "qué chévere": "how cool",
+      "chido": "cool",
+      "chida": "cool",
+      "padrísimo": "awesome",
+      "chévere": "cool",
+      "qué oso": "so embarrassing",
+      "ya valió": "it's over",
+      "valió madre": "it's ruined",
+      "órale": "alright",
+      "qué pena": "how embarrassing",
+      "la neta": "honestly",
+      "neta": "for real",
+      "cómo están": "how are you all",
+      "cómo estás": "how are you",
+      "wey": "bro",
+      "güey": "bro",
+      "oye": "hey",
+      "ajá": "yeah",
+      "está cañón": "it's tough",
+      "bien cañón": "really tough",
+      "me late": "I really like",
+      "ni modo": "oh well",
+      "ahorita regreso": "be right back",
+      "ahorita vuelvo": "be right back",
+      "a darle otra vez": "let's go again",
+      "chafa": "lame",
+      "qué rico": "yummy",
+      "dale like": "give it a like",
+      "vamos a darle": "let's go"
+    },
+    "m2m100": {
+      "path": "models/m2m100-418m-ct2-int8",
+      "threads": 4,
+      "beam_size": 2
+    },
+    "ollama": {
+      "url": "http://127.0.0.1:11434",
+      "model": "qwen3:4b-instruct-2507-q4_K_M",
+      "speaker_note": "The streamer is Shaoran, a Mexican VTuber who talks to the chat while gaming. If the word \"bugsitos\" (the name of the community) is said, keep it as is; never add it.",
+      "keep_alive": -1,
+      "timeout_ms": 5000,
+      "options": {
+        "num_ctx": 1024,
+        "temperature": 0,
+        "num_gpu": 0,
+        "num_thread": 6
+      }
+    }
+  },
+  "overlay": {
+    "host": "127.0.0.1",
+    "port": 47900,
+    "clear_after_ms": 5000,
+    "anchor": "top",
+    "offset_percent": 10,
+    "max_width_percent": 50,
+    "max_lines": 2,
+    "line_gap_px": 8,
+    "font_import_url": "https://fonts.googleapis.com/css2?family=Montserrat:wght@900&display=swap",
+    "source": {
+      "visible": true,
+      "font_family": "'Segoe UI Black', 'Montserrat', 'Arial Black', sans-serif",
+      "font_size_px": 36,
+      "font_weight": 900,
+      "letter_spacing_px": 0.5,
+      "color": "#FFFFFF",
+      "stroke_px": 8,
+      "stroke_color": "#000000",
+      "shadow": "0px 4px 0px #000000, 0px 6px 12px rgba(0, 0, 0, 0.85)"
+    },
+    "target": {
+      "visible": true,
+      "font_family": "'Segoe UI Black', 'Montserrat', 'Arial Black', sans-serif",
+      "font_size_px": 40,
+      "font_weight": 900,
+      "letter_spacing_px": 0.5,
+      "color": "#DFB3FF",
+      "stroke_px": 8,
+      "stroke_color": "#000000",
+      "shadow": "0px 4px 0px #000000, 0px 6px 12px rgba(0, 0, 0, 0.85)"
+    }
+  },
+  "transcript": {
+    "enabled": false,
+    "dir": "transcripts"
+  }
+}

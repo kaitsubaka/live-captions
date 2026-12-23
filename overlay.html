@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live captions</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  #box {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center; transition: opacity 250ms ease;
+  }
+  #box.hidden { opacity: 0; }
+  /* paint-order draws the outline behind the fill, so a thick stroke does not eat the letters. */
+  .line { width: 100%; overflow-wrap: break-word; white-space: pre-line; paint-order: stroke fill; }
+  .partial { opacity: 0.9; }
+</style>
+</head>
+<body>
+<div id="box" class="hidden">
+  <div id="source" class="line"></div>
+  <div id="target" class="line"></div>
+</div>
+<script>
+(async () => {
+  // Retry until the server is up (OBS may load the page while live-captions is restarting).
+  let cfg;
+  for (;;) {
+    try { cfg = await (await fetch("/style.json", { cache: "no-store" })).json(); break; }
+    catch { await new Promise(r => setTimeout(r, 1000)); }
+  }
+
+  // ?preview: dark background, placeholder text, never fades. For checking the look in a browser.
+  const preview = new URLSearchParams(location.search).has("preview");
+  if (preview) {
+    document.body.style.background = "#2b2b33";
+    cfg.clear_after_ms = 0;
+  }
+  const box = document.getElementById("box");
+  const els = { source: document.getElementById("source"), target: document.getElementById("target") };
+
+  if (cfg.font_import_url) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = cfg.font_import_url;
+    document.head.appendChild(link);
+  }
+
+  // anchor: "top" or "bottom"; offset_percent: distance from that edge of the canvas.
+  const anchor = cfg.anchor === "bottom" ? "bottom" : "top";
+  box.style[anchor] = (cfg.offset_percent ?? cfg.bottom_percent ?? 10) + "%";
+  box.style.width = cfg.max_width_percent + "%";
+  box.style.gap = cfg.line_gap_px + "px";
+  for (const k of ["source", "target"]) {
+    const s = cfg[k], el = els[k];
+    el.style.display = s.visible ? "" : "none";
+    el.style.fontFamily = s.font_family;  // full CSS font stack
+    el.style.fontSize = s.font_size_px + "px";
+    el.style.fontWeight = s.font_weight;
+    el.style.letterSpacing = (s.letter_spacing_px || 0) + "px";
+    el.style.lineHeight = "1.25";
+    el.style.color = s.color;
+    el.style.webkitTextStroke = s.stroke_px ? `${s.stroke_px}px ${s.stroke_color || "#000"}` : "";
+    el.style.textShadow = s.shadow || "none";
+  }
+
+  // Show at most max_lines lines, keeping the newest words.
+  function setText(el, text) {
+    el.textContent = text;
+    const max = cfg.max_lines * parseFloat(getComputedStyle(el).lineHeight) + 2;
+    let words = text.split(" ");
+    while (el.scrollHeight > max && words.length > 1) {
+      words = words.slice(1);
+      el.textContent = "…" + words.join(" ");
+    }
+  }
+
+  let current = preview
+    ? { id: -1, source: "Esperando que hables...", target: "Waiting for you to talk..." }
+    : { id: -1, source: "", target: "" };
+  let clearTimer = null;
+
+  function render(final) {
+    setText(els.source, current.source);
+    setText(els.target, current.target);
+    box.classList.toggle("hidden", !current.source && !current.target);
+    els.source.classList.toggle("partial", !final);
+    els.target.classList.toggle("partial", !final);
+    clearTimeout(clearTimer);
+    if (final && cfg.clear_after_ms > 0) {
+      clearTimer = setTimeout(() => box.classList.add("hidden"), cfg.clear_after_ms);
+    }
+  }
+
+  function connect() {
+    const es = new EventSource("/events");
+    // On reconnect (e.g. after live-captions restarts), utterance IDs start from 1 again.
+    es.onopen = () => { current.id = -1; };
+    es.onmessage = (e) => {
+      const ev = JSON.parse(e.data);
+      if (ev.clear) {
+        if (ev.id === current.id) { current.source = current.target = ""; render(true); }
+        return;
+      }
+      if (ev.id < current.id) return;  // late event from an older utterance
+      if (ev.id !== current.id) current = { id: ev.id, source: "", target: "" };
+      if (ev.source !== undefined) current.source = ev.source;
+      if (ev.target !== undefined) current.target = Object.values(ev.target).join("\n");
+      render(ev.final);
+    };
+    es.onerror = () => { es.close(); setTimeout(connect, 1000); };
+  }
+  if (preview) render(true);
+  connect();
+})();
+</script>
+</body>
+</html>

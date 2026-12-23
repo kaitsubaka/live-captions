@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subtítulos en vivo: guía para shaoranvt</title>
+<style>
+  body { max-width: 760px; margin: 40px auto; padding: 0 20px; background: #14101a; color: #ece6f2;
+         font: 17px/1.6 "Segoe UI", system-ui, sans-serif; }
+  h1, h2 { line-height: 1.25; }
+  h2 { margin-top: 2em; color: #dfb3ff; }
+  li { margin: .5em 0; }
+  code { background: #2a2135; padding: 2px 6px; border-radius: 4px; font: 15px Consolas, monospace; overflow-wrap: anywhere; }
+  pre { background: #2a2135; padding: 14px; border-radius: 6px; overflow-x: auto; }
+  pre code { padding: 0; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #3b3048; }
+</style>
+</head>
+<body>
+<h1>Subtítulos en vivo: guía para shaoranvt</h1>
+<p>Hola, shaoranvt. Este programa escucha tu micrófono, escribe lo que dices, lo traduce al inglés y
+muestra las dos cosas en OBS. El reconocimiento de voz y la traducción corren en tu PC, sin cuentas ni
+pagos. Ya viene compilado: solo hay que descomprimirlo y abrirlo.</p>
+<p>Usa la configuración más precisa. Debería caber en el setup que publicas en Twitch (Ryzen 7 3800X, RTX 2060
+de 12 GB y 32 GB de RAM), pero no se ha probado en una PC igual a la tuya.</p>
+
+<h2>Qué necesitas</h2>
+<ul>
+  <li>Windows 10 (versión 1903 o posterior) u 11, de 64 bits.</li>
+  <li>El driver de NVIDIA actualizado. El programa usa unos 2 GB de los 12 GB de tu tarjeta.</li>
+  <li>Unos 10 GB libres para el zip, la carpeta y Ollama. Después puedes borrar el zip.</li>
+</ul>
+
+<h2>1. Descomprimir e iniciar</h2>
+<ol>
+  <li>Clic derecho en el zip, <b>Extraer todo</b>. Usa una carpeta normal, como Documentos, no
+      <code>Archivos de programa</code>. No lo abras desde dentro del zip.</li>
+  <li>Entra en la carpeta <code>live-captions</code> y haz doble clic en <code>install-ollama.cmd</code>. Instala
+      Ollama, gratuito, y el modelo que hace la traducción más precisa (unos 2.5 GB). Solo se hace una vez. Si Ollama abre su
+      propia ventana, ciérrala y espera a que la ventana negra diga <code>Done</code>.</li>
+  <li>Cuando termine, haz doble clic en <code>start.cmd</code>.</li>
+  <li>Si Windows muestra un aviso azul, es porque el programa no está firmado: <b>Más información</b>,
+      <b>Ejecutar de todas formas</b>.</li>
+  <li>Si descargaste el zip de GitHub, el primer inicio baja el modelo de voz (1.6 GB). Si se corta, vuelve a
+      abrir <code>start.cmd</code> y continúa donde quedó.</li>
+  <li>Espera a que diga <code>ready, start talking</code> y habla. Tu texto debe aparecer en la ventana.</li>
+</ol>
+<p><b>La primera vez, hazlo con los juegos cerrados y no justo antes de un stream.</b> La tarjeta gráfica tiene que
+preparar el modelo y puede tardar varios minutos: parte antes de
+<code>ready</code> y parte con tu primera frase, que parecerá congelada. Di algo y espera a que salga. Las
+siguientes veces inicia en segundos, salvo después de actualizar el driver de NVIDIA.</p>
+<p>Deja esa ventana abierta mientras transmites; puedes minimizarla. Para cerrar el programa, pulsa
+<b>Ctrl+C</b> en ella.</p>
+
+<h2>2. Ponerlo en OBS</h2>
+<ol>
+  <li>En <b>Fuentes</b>, pulsa <b>+</b> y elige <b>Navegador</b>.</li>
+  <li>En URL escribe <code>http://127.0.0.1:47900/</code></li>
+  <li>En ancho y alto pon el tamaño de tu lienzo, por ejemplo 1920 y 1080.</li>
+  <li>Borra todo lo que haya en <b>CSS personalizado</b> y acepta.</li>
+  <li>Deja esta fuente por encima del juego en la lista.</li>
+</ol>
+<p>El fondo es transparente: solo verás algo al hablar. El texto desaparece 5 segundos después de la
+última frase.</p>
+
+<h2>3. Elegir el micrófono</h2>
+<p>Usa el micrófono predeterminado de Windows. Si quieres otro:</p>
+<ol>
+  <li>En la carpeta del programa, haz clic en la barra de direcciones, escribe <code>cmd</code> y pulsa Enter.</li>
+  <li>Escribe <code>start.cmd --list-devices</code> para ver los nombres.</li>
+  <li>Abre <code>config.json</code> con el Bloc de notas y pon parte del nombre en <code>device</code>:</li>
+</ol>
+<pre><code>"device": "NVIDIA Broadcast",</code></pre>
+<p>Guarda y vuelve a iniciar el programa. Todos los cambios se aplican al reiniciarlo.</p>
+
+<h2>4. Ajustarlo a ti</h2>
+<p>También en <code>config.json</code>. Cambia solo los valores y conserva las comillas y las comas.</p>
+<table>
+  <tr><th>Ajuste</th><th>Para qué sirve</th></tr>
+  <tr><td><code>vocabulary</code></td><td>Nombres que debe escribir bien: ya tiene <code>"Shaoran"</code>, <code>"bugsitos"</code>, <code>"VTuber"</code> y <code>"Genshin Impact"</code>. Añade los juegos que estés jugando</td></tr>
+  <tr><td><code>language</code></td><td>Idioma en el que hablas. Viene en español: <code>"es"</code></td></tr>
+  <tr><td><code>targets</code></td><td>Idiomas de la traducción: <code>["en"]</code> o <code>["en", "ja"]</code></td></tr>
+  <tr><td><code>glossary</code></td><td>Tu jerga y cómo traducirla. Ya trae expresiones mexicanas</td></tr>
+  <tr><td><code>anchor</code></td><td>Texto arriba (<code>"top"</code>) o abajo (<code>"bottom"</code>)</td></tr>
+  <tr><td><code>font_size_px</code>, <code>color</code></td><td>Tamaño y color. <code>source</code> es lo que dices y <code>target</code>, la traducción</td></tr>
+</table>
+
+<h2>5. Traductor de respaldo</h2>
+<p>La traducción usa Ollama en el procesador. Si falla o no está instalado, entra el traductor incluido, que
+es más literal, y los subtítulos siguen.</p>
+<ul>
+  <li>Si la carga en el procesador afecta a tus juegos, cambia <code>"engine": "ollama"</code> por
+      <code>"engine": "m2m100"</code> para usar solo el de respaldo.</li>
+  <li><code>speaker_note</code> le explica a Ollama, en inglés, que eres Shaoran, VTuber de México, y que tu
+      comunidad son los bugsitos. Cámbialo como quieras.</li>
+</ul>
+
+<h2>Si algo falla</h2>
+<table>
+  <tr><th>Problema</th><th>Qué hacer</th></tr>
+  <tr><td>Hablas y no sale nada</td><td>Inicia con <code>start.cmd --debug-audio</code>. Si marca <code>-180 dBFS</code>,
+      el micrófono no envía sonido: elige otro o revisa el permiso de micrófono en Windows.</td></tr>
+  <tr><td>Sale en la ventana, pero no en OBS</td><td>Revisa la URL, que el CSS esté vacío y que la fuente esté por
+      encima del juego. Luego actualiza la fuente.</td></tr>
+  <tr><td>Tarda varios segundos</td><td>Si pasa con un juego abierto, la tarjeta está al 100 %: limita los FPS y deja 2 GB de VRAM libres. Si pasa siempre,
+      actualiza el driver de NVIDIA.</td></tr>
+  <tr><td>El juego da tirones al hablar</td><td>Limita los FPS del juego para dejarle margen a la tarjeta gráfica. Si no
+      basta, pon <code>partial_interval_ms</code> en <code>60000</code>: el texto saldrá solo al terminar cada frase.</td></tr>
+  <tr><td>Se cierra solo</td><td>Envía el archivo más reciente de la carpeta <code>logs</code> a quien te pasó el programa.
+      Contiene lo que dijiste en esa sesión.</td></tr>
+</table>
+
+<h2>Ver el código o compilarlo tú</h2>
+<p>No hace falta para usarlo. El código está en
+<a href="https://github.com/kaitsubaka/live-captions" style="color:#dfb3ff">github.com/kaitsubaka/live-captions</a>.
+Para compilarlo, descarga el repositorio y haz doble clic en <code>setup.cmd</code>: ofrece instalar lo que
+falte, descarga los modelos y las librerías, y deja el programa listo en <code>dist\live-captions</code>. Tarda
+bastante y conviene tener unos 25 GB libres.</p>
+</body>
+</html>
