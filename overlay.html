@@ -75,42 +75,195 @@
     }
   }
 
-  let current = preview
-    ? { id: -1, source: "Esperando que hables...", target: "Waiting for you to talk..." }
-    : { id: -1, source: "", target: "" };
-  let clearTimer = null;
+  const syncLines = cfg.sync_lines !== false;
+  const minHoldMs = Math.max(0, cfg.min_hold_ms ?? 1800);
+  const maxHoldMs = Math.max(minHoldMs, cfg.max_hold_ms ?? 4500);
+  const msPerChar = Math.max(0, cfg.ms_per_char ?? 55);
+  const expectTarget = !!(cfg.target && cfg.target.visible);
+  const synced = syncLines && expectTarget;
+  const MAX_QUEUE = 5;
 
-  function render(final) {
-    setText(els.source, current.source);
-    setText(els.target, current.target);
-    box.classList.toggle("hidden", !current.source && !current.target);
-    els.source.classList.toggle("partial", !final);
-    els.target.classList.toggle("partial", !final);
-    clearTimeout(clearTimer);
-    if (final && cfg.clear_after_ms > 0) {
-      clearTimer = setTimeout(() => box.classList.add("hidden"), cfg.clear_after_ms);
+  // Reading-time hold scaled by text length; gently speeds up if several captions queue up.
+  function computeHoldMs(text, pendingCount) {
+    if (minHoldMs <= 0) return 0;
+    const base = Math.min(maxHoldMs, Math.max(minHoldMs, (text || "").length * msPerChar));
+    if (pendingCount <= 1) return base;
+    if (pendingCount === 2) return Math.max(Math.min(minHoldMs, 1200), Math.round(base * 0.75));
+    if (pendingCount === 3) return Math.max(Math.min(minHoldMs, 900), Math.round(base * 0.55));
+    return Math.max(Math.min(minHoldMs, 700), Math.round(base * 0.4));
+  }
+
+  let sourceState = preview
+    ? { id: -1, text: "Esperando que hables...", final: true, visible: true }
+    : { id: -1, text: "", final: true, visible: false };
+  let targetState = preview
+    ? { id: -1, text: "Waiting for you to talk...", final: true, visible: true, shownAt: -Infinity, holdText: "" }
+    : { id: -1, text: "", final: true, visible: false, shownAt: 0, holdText: "" };
+  let lastQueuedId = -1;
+  let queue = [];
+  let advanceTimer = null;
+  let sourceClearTimer = null;
+  let targetClearTimer = null;
+
+  function paint() {
+    setText(els.source, sourceState.visible ? sourceState.text : "");
+    setText(els.target, targetState.visible ? targetState.text : "");
+    const anyVisible = (sourceState.visible && !!sourceState.text) || (targetState.visible && !!targetState.text);
+    box.classList.toggle("hidden", !anyVisible);
+    els.source.classList.toggle("partial", !sourceState.final);
+    els.target.classList.toggle("partial", !targetState.final);
+  }
+
+  function scheduleSyncedClear() {
+    clearTimeout(targetClearTimer);
+    if (!targetState.visible || !targetState.final || queue.length > 0 || cfg.clear_after_ms <= 0) return;
+    const wait = Math.max(cfg.clear_after_ms, computeHoldMs(targetState.holdText, 1));
+    targetClearTimer = setTimeout(() => {
+      sourceState.visible = false;
+      targetState.visible = false;
+      box.classList.add("hidden");
+    }, wait);
+  }
+
+  function scheduleTargetClear() {
+    clearTimeout(targetClearTimer);
+    if (!targetState.visible || !targetState.final || queue.length > 0 || cfg.clear_after_ms <= 0) return;
+    const wait = Math.max(cfg.clear_after_ms, computeHoldMs(targetState.holdText, 1));
+    targetClearTimer = setTimeout(() => {
+      targetState.visible = false;
+      if (sourceState.visible && sourceState.text) paint();
+      else box.classList.add("hidden");
+    }, wait);
+  }
+
+  function scheduleSourceClear() {
+    clearTimeout(sourceClearTimer);
+    if (!sourceState.visible || !sourceState.final || cfg.clear_after_ms <= 0) return;
+    sourceClearTimer = setTimeout(() => {
+      sourceState.visible = false;
+      if (targetState.visible && targetState.text) paint();
+      else box.classList.add("hidden");
+    }, cfg.clear_after_ms);
+  }
+
+  function showQueuedItem(item, final) {
+    const now = performance.now();
+    if (synced) {
+      sourceState = { id: item.id, text: item.source, final, visible: !!(item.source || item.target) };
+      targetState = {
+        id: item.id, text: item.target, final, visible: !!(item.source || item.target),
+        shownAt: now, holdText: item.target || item.source,
+      };
+      paint();
+      scheduleSyncedClear();
+    } else {
+      targetState = {
+        id: item.id, text: item.target, final, visible: !!item.target,
+        shownAt: now, holdText: item.target,
+      };
+      paint();
+      scheduleTargetClear();
+    }
+  }
+
+  function scheduleAdvance() {
+    clearTimeout(advanceTimer);
+    if (queue.length === 0) {
+      if (synced) scheduleSyncedClear();
+      else scheduleTargetClear();
+      return;
+    }
+    clearTimeout(targetClearTimer);
+    let remaining = 0;
+    if (targetState.visible && targetState.final) {
+      const hold = computeHoldMs(targetState.holdText, queue.length);
+      remaining = Math.max(0, hold - (performance.now() - targetState.shownAt));
+    }
+    if (remaining <= 0) {
+      const next = queue.shift();
+      showQueuedItem(next, true);
+      if (queue.length > 0) scheduleAdvance();
+    } else {
+      advanceTimer = setTimeout(() => {
+        const next = queue.shift();
+        if (next) showQueuedItem(next, true);
+        scheduleAdvance();
+      }, remaining);
+    }
+  }
+
+  function enqueueTranslation(id, sourceText, targetText) {
+    if (id <= lastQueuedId) return;
+    lastQueuedId = id;
+    if (synced ? (!sourceText && !targetText) : !targetText) return;
+    if (queue.length >= MAX_QUEUE) queue.shift();
+    queue.push({ id, source: sourceText, target: targetText });
+    scheduleAdvance();
+  }
+
+  function handleEvent(ev) {
+    if (synced) {
+      // Wait for the finished translated pair so source and target always stay in sync.
+      if (ev.clear || ev.target === undefined) return;
+      const targetText = Object.values(ev.target).join("\n");
+      const sourceText = ev.source ?? "";
+      if (!ev.final) {
+        if (queue.length > 0 || ev.id <= lastQueuedId) return;
+        const held = targetState.visible && targetState.final &&
+          (performance.now() - targetState.shownAt) < computeHoldMs(targetState.holdText, 1);
+        if (!held) showQueuedItem({ id: ev.id, source: sourceText, target: targetText }, false);
+        return;
+      }
+      enqueueTranslation(ev.id, sourceText, targetText);
+      return;
+    }
+
+    // Unsynced or source-only mode: update source live and never let partials wipe target.
+    if (ev.clear) {
+      if (ev.id === sourceState.id) {
+        clearTimeout(sourceClearTimer);
+        sourceState.text = "";
+        sourceState.visible = false;
+        sourceState.final = true;
+        paint();
+      }
+      return;
+    }
+    if (ev.source !== undefined && ev.id >= sourceState.id) {
+      sourceState = { id: ev.id, text: ev.source, final: !!ev.final, visible: !!ev.source };
+      paint();
+      if (ev.final) scheduleSourceClear();
+      else clearTimeout(sourceClearTimer);
+    }
+    if (expectTarget && ev.target !== undefined) {
+      const targetText = Object.values(ev.target).join("\n");
+      if (!ev.final) {
+        if (queue.length > 0 || ev.id <= lastQueuedId) return;
+        const held = targetState.visible && targetState.final &&
+          (performance.now() - targetState.shownAt) < computeHoldMs(targetState.holdText, 1);
+        if (!held) showQueuedItem({ id: ev.id, source: "", target: targetText }, false);
+      } else {
+        enqueueTranslation(ev.id, "", targetText);
+      }
     }
   }
 
   function connect() {
     const es = new EventSource("/events");
     // On reconnect (e.g. after live-captions restarts), utterance IDs start from 1 again.
-    es.onopen = () => { current.id = -1; };
-    es.onmessage = (e) => {
-      const ev = JSON.parse(e.data);
-      if (ev.clear) {
-        if (ev.id === current.id) { current.source = current.target = ""; render(true); }
-        return;
-      }
-      if (ev.id < current.id) return;  // late event from an older utterance
-      if (ev.id !== current.id) current = { id: ev.id, source: "", target: "" };
-      if (ev.source !== undefined) current.source = ev.source;
-      if (ev.target !== undefined) current.target = Object.values(ev.target).join("\n");
-      render(ev.final);
+    es.onopen = () => {
+      sourceState.id = -1;
+      targetState.id = -1;
+      lastQueuedId = -1;
+      queue = [];
+      clearTimeout(advanceTimer);
+      if (synced) scheduleSyncedClear();
+      else scheduleTargetClear();
     };
+    es.onmessage = (e) => handleEvent(JSON.parse(e.data));
     es.onerror = () => { es.close(); setTimeout(connect, 1000); };
   }
-  if (preview) render(true);
+  if (preview) paint();
   connect();
 })();
 </script>

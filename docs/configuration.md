@@ -24,4 +24,6 @@ Everything lives in `config.json`. It is not in git; start from
 | `overlay.source` / `overlay.target` | Per line: `font_family` (CSS font stack), `font_size_px`, `font_weight`, `letter_spacing_px`, `color`, `stroke_px` + `stroke_color` (outline drawn behind the fill), `shadow` (any CSS `text-shadow`, layers allowed) |
 | `overlay.font_import_url` | Optional web font stylesheet (Google Fonts URL); empty to stay offline |
 | `overlay.*` | Position (`anchor`: `top` or `bottom`, `offset_percent` from that edge, `max_width_percent`), `max_lines`, `line_gap_px`, `clear_after_ms` |
+| `overlay.sync_lines` | Keep `source` and `target` synced on the same finished sentence (default `true`; also skips unused live ASR partials when `translate_partials` is `false`). Set to `false` to show live source speech on top while translations advance independently below |
+| `overlay.min_hold_ms` / `max_hold_ms` / `ms_per_char` | Minimum reading time a finished translation stays on screen before the next queued one replaces it (`clamp(chars * ms_per_char, min_hold_ms, max_hold_ms)`, defaults `1800` / `4500` / `55`; speeds up automatically if several sentences queue up). Set `min_hold_ms` to `0` to swap immediately |
 | `transcript.enabled` | Save a `.txt` log of every caption to `transcripts/` |

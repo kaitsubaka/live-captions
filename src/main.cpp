@@ -354,9 +354,15 @@ public:
         auto on_final = [&](int uid, std::vector<float> audio, double now) {
             asr_lane_->submit({uid, std::move(audio), now}, true);
         };
-        auto on_partial = [&](int uid, std::vector<float> audio, double now) {
-            asr_lane_->submit({uid, std::move(audio), now}, false);
-        };
+        const bool emit_partials = should_emit_partials(cfg_);
+        Segmenter::AudioCb on_partial;
+        if (emit_partials) {
+            on_partial = [&](int uid, std::vector<float> audio, double now) {
+                asr_lane_->submit({uid, std::move(audio), now}, false);
+            };
+        } else {
+            log_line("asr: live partials off (waiting for translation to sync lines)");
+        }
         auto on_reset = [&] { vad.reset(); };
 
         log_line("ready, start talking (Ctrl+C to stop)");

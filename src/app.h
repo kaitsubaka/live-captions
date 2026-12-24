@@ -40,6 +40,19 @@ bool has_non_latin_letters(const std::string& text);  // Cyrillic, CJK, ... (not
 std::string trim(const std::string& s);
 std::string utf8_lower(std::string s);
 
+// Live ASR partials are only needed when source text updates ahead of finished translations.
+inline bool should_emit_partials(const json& cfg) {
+    const json& t = cfg.at("translation");
+    if (t.value("translate_partials", true)) return true;
+    auto targets = t.value("targets", std::vector<std::string>{"en"});
+    if (targets.empty()) return true;
+    if (!cfg.contains("overlay") || !cfg["overlay"].is_object()) return true;
+    const json& o = cfg["overlay"];
+    bool target_visible = o.contains("target") && o["target"].is_object() ? o["target"].value("visible", true) : true;
+    if (!target_visible) return true;
+    return !o.value("sync_lines", true);
+}
+
 // Glossary: whole-phrase, case-insensitive replacements applied to the translator's input only.
 struct GlossaryEntry { std::regex re; std::string from_lower, to; };
 std::vector<GlossaryEntry> load_glossary(const json& translation);

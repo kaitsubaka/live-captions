@@ -303,6 +303,41 @@ void test_overlay_server() {
     if (sse != INVALID_SOCKET) closesocket(sse);
 }
 
+void test_should_emit_partials() {
+    // Default synced translation config (translate_partials false, target visible, sync_lines true): no partials.
+    json cfg = {
+        {"translation", {{"targets", {"en"}}, {"translate_partials", false}}},
+        {"overlay", {{"sync_lines", true}, {"target", {{"visible", true}}}}},
+    };
+    CHECK(!should_emit_partials(cfg));
+
+    // Omitting sync_lines defaults to true.
+    json cfg_default = {
+        {"translation", {{"targets", {"en"}}, {"translate_partials", false}}},
+        {"overlay", {{"target", {{"visible", true}}}}},
+    };
+    CHECK(!should_emit_partials(cfg_default));
+
+    // Unsynced overlay needs live source partials.
+    cfg["overlay"]["sync_lines"] = false;
+    CHECK(should_emit_partials(cfg));
+
+    // Source-only overlay (target hidden) needs live source partials even when sync_lines is true.
+    cfg["overlay"]["sync_lines"] = true;
+    cfg["overlay"]["target"]["visible"] = false;
+    CHECK(should_emit_partials(cfg));
+
+    // Explicit translate_partials re-enables partials.
+    cfg["overlay"]["target"]["visible"] = true;
+    cfg["translation"]["translate_partials"] = true;
+    CHECK(should_emit_partials(cfg));
+
+    // No translation targets means source-only partials.
+    cfg["translation"]["translate_partials"] = false;
+    cfg["translation"]["targets"] = json::array();
+    CHECK(should_emit_partials(cfg));
+}
+
 }  // namespace
 
 int main() {
@@ -312,6 +347,7 @@ int main() {
     test_glossary_and_text();
     test_lane_ordering();
     test_overlay_server();
+    test_should_emit_partials();
     if (g_failures == 0) {
         std::puts("ALL TESTS PASSED");
         return 0;

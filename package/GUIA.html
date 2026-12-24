@@ -61,8 +61,9 @@ siguientes veces inicia en segundos, salvo después de actualizar el driver de N
   <li>Borra todo lo que haya en <b>CSS personalizado</b> y acepta.</li>
   <li>Deja esta fuente por encima del juego en la lista.</li>
 </ol>
-<p>El fondo es transparente: solo verás algo al hablar. El texto desaparece 5 segundos después de la
-última frase.</p>
+<p>El fondo es transparente: solo verás algo al hablar. El español y la traducción salen juntos en cada frase y
+se quedan en pantalla el tiempo suficiente para leerlos aunque sigas hablando; al callarte, desaparecen 5 segundos
+después de la última frase.</p>
 
 <h2>3. Elegir el micrófono</h2>
 <p>Usa el micrófono predeterminado de Windows. Si quieres otro:</p>
@@ -84,6 +85,8 @@ siguientes veces inicia en segundos, salvo después de actualizar el driver de N
   <tr><td><code>glossary</code></td><td>Tu jerga y cómo traducirla. Ya trae expresiones mexicanas</td></tr>
   <tr><td><code>anchor</code></td><td>Texto arriba (<code>"top"</code>) o abajo (<code>"bottom"</code>)</td></tr>
   <tr><td><code>font_size_px</code>, <code>color</code></td><td>Tamaño y color. <code>source</code> es lo que dices y <code>target</code>, la traducción</td></tr>
+  <tr><td><code>min_hold_ms</code>, <code>max_hold_ms</code></td><td>Tiempo mínimo y máximo (en ms) que cada frase traducida se queda en pantalla antes de pasar a la siguiente si sigues hablando (por defecto <code>1800</code> a <code>4500</code>)</td></tr>
+  <tr><td><code>sync_lines</code></td><td>Con <code>true</code> (por defecto), español e inglés salen sincronizados en la misma frase; con <code>false</code>, el español aparece en vivo arriba mientras la traducción avanza a ritmo de lectura abajo</td></tr>
 </table>
 
 <h2>5. Traductor de respaldo</h2>

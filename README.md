@@ -4,7 +4,7 @@
 
 **Live captions and translation for OBS, running entirely on your PC.**
 
-[![release](https://img.shields.io/badge/release-v0.1.0--beta.1-a800fd.svg)](https://github.com/kaitsubaka/live-captions/releases/tag/v0.1.0-beta.1)
+[![release](https://img.shields.io/badge/release-v0.1.0--beta.2-a800fd.svg)](https://github.com/kaitsubaka/live-captions/releases/tag/v0.1.0-beta.2)
 [![license](https://img.shields.io/badge/license-MIT-a800fd.svg)](LICENSE)
 [![language](https://img.shields.io/badge/C%2B%2B-20-a800fd.svg)](CMakeLists.txt)
 [![platform](https://img.shields.io/badge/platform-Windows%20x64-a800fd.svg)](#requirements)
@@ -22,7 +22,9 @@ promises.
 
 ## Features
 
-- **Live text.** The caption appears while you are still talking and is corrected when you pause.
+- **Readable pacing.** Spanish and English stay synced on the same sentence and each translation stays on
+  screen long enough to read even if you keep talking (catching up automatically during rapid speech). Set
+  `overlay.sync_lines` to `false` if you prefer live Spanish text while you talk.
 - **Natural translation.** A local LLM handles slang and mixed-in English. If it fails or is slow, a
   built-in translator takes over and the captions keep going.
 - **Made to run next to a game.** The GPU is used only while you talk, and live text slows down by itself
@@ -41,7 +43,7 @@ promises.
 ## Download
 
 Get `live-captions-win64.zip` from
-[v0.1.0-beta.1](https://github.com/kaitsubaka/live-captions/releases/tag/v0.1.0-beta.1). It is already
+[v0.1.0-beta.2](https://github.com/kaitsubaka/live-captions/releases/tag/v0.1.0-beta.2). It is already
 compiled. The program is not signed, so Windows SmartScreen may warn: choose **More info**, then
 **Run anyway**.
 
